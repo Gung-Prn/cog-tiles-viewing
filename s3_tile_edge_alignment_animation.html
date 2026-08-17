@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>COG Tile Edge Explorer</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <style>
+    /* Hallmark · macrostructure: Workbench · tone: technical · anchor hue: cool indigo */
+    /* Hallmark · pre-emit critique: P5 H4 E4 S4 R5 V4 */
+    :root { --ink:#12213b; --muted:#60708a; --line:#d9e2ef; --paper:#f5f8fc; --card:#fff; --blue:#2563eb; --teal:#0f766e; --pink:#db2777; --green:#16a34a; --orange:#f97316; --cyan:#0f9fa4; }
+    * { box-sizing:border-box; } body { margin:0; color:var(--ink); background:var(--paper); font:14px/1.4 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    header { height:58px; display:flex; align-items:center; gap:11px; padding:0 24px; color:#fff; background:#11233e; box-shadow:0 2px 11px #0f1e3560; }
+    .mark { display:grid; place-items:center; width:29px; height:29px; color:#0e3554; background:#8ee5dc; font-size:18px; font-weight:900; } .brand { font-weight:800; letter-spacing:.01em; } .brand small { display:block; color:#b6c6dc; font-size:10px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; } .top-status { margin-left:auto; color:#b6c6dc; font-size:12px; } .top-status i { display:inline-block; width:8px; height:8px; margin-right:5px; border-radius:50%; background:#3dd6b7; }
+    .workspace { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(340px,.85fr); gap:15px; max-width:1510px; margin:auto; padding:15px; }
+    .shell { overflow:hidden; border:1px solid var(--line); background:var(--card); box-shadow:0 8px 25px #243b5c12; } .map-shell { position:relative; min-height:690px; } .panel { padding:18px; display:flex; flex-direction:column; gap:15px; }
+    .toolbar { position:absolute; z-index:2; top:15px; left:15px; right:15px; display:flex; align-items:center; gap:8px; } .tool-group { display:flex; gap:3px; padding:4px; border:1px solid var(--line); border-radius:9px; background:#ffffffed; box-shadow:0 2px 9px #14304f18; }
+    button { border:0; cursor:pointer; font:inherit; } .tool-group button, #play { padding:7px 10px; border-radius:6px; color:#52647f; background:transparent; font-size:12px; font-weight:750; } .tool-group button[aria-pressed="true"] { color:#fff; background:var(--blue); } #play { margin-left:auto; color:#fff; background:var(--blue); box-shadow:0 3px 10px #2563eb55; }
+    .svg-wrap { position:relative; height:690px; overflow:hidden; background:linear-gradient(150deg,#e5edf5,#fbfdff 42%,#e9f4f1); } #basemap { position:absolute; inset:0; z-index:0; } svg { position:relative; z-index:1; width:100%; height:100%; display:block; } .map-title { position:absolute; z-index:2; left:16px; bottom:17px; padding:9px 11px; border:1px solid var(--line); background:#ffffffed; box-shadow:0 2px 9px #14304f12; } .map-title strong { display:block; font-size:14px; } .map-title span { color:var(--muted); font-size:12px; }
+    .legend { position:absolute; z-index:2; right:16px; top:76px; padding:9px 10px; border:1px solid var(--line); background:#ffffffed; color:#4c5d75; font-size:11px; } .legend div { margin:3px 0; } .legend i { display:inline-block; width:10px; height:10px; margin-right:5px; vertical-align:-1px; border:1px solid; } .legend .bbox { border-color:var(--pink); background:#fce7f3; } .legend .tile { border-color:var(--cyan); background:#b6f0ed; } .legend .grid { border-color:#8ca1bc; background:#eff4f9; }
+    .kicker,.section-title { margin:0; color:var(--muted); font-size:10.5px; font-weight:850; letter-spacing:.1em; text-transform:uppercase; } h1 { margin:3px 0 0; font-size:23px; line-height:1.1; letter-spacing:-.035em; } .subhead { margin:6px 0 0; color:var(--muted); font-size:12px; }
+    .scenario-strip { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; padding:7px; border:1px solid var(--line); background:#f8fbff; } .scenario-strip button { min-height:43px; padding:7px; border:1px solid var(--line); color:#4e607a; background:#fff; text-align:left; font-size:11px; font-weight:700; line-height:1.18; } .scenario-strip button[aria-pressed="true"] { border-color:var(--pink); color:#fff; background:var(--pink); box-shadow:0 3px 9px #db277744; }
+    .status { display:flex; justify-content:space-between; padding:10px 0; border-block:1px solid var(--line); color:var(--muted); font-size:12px; } .status strong { color:var(--teal); }
+    .flow { display:grid; gap:0; } .flow-card { padding:10px; border:1px solid var(--line); background:#fbfdff; } .flow-card.bbox { border-color:#f4b1cf; background:#fff7fb; } .flow-line { display:flex; justify-content:space-between; align-items:baseline; gap:7px; margin-top:4px; } .flow-line strong { font-size:14px; } .pill { padding:3px 7px; border-radius:99px; color:#9d174d; background:#fce7f3; font-size:10px; font-weight:800; white-space:nowrap; } .flow-card p { margin:5px 0 0; color:var(--muted); font-size:11px; } .connector { position:relative; height:16px; margin-left:22px; border-left:2px solid #aab9cb; } .connector::after { content:''; position:absolute; bottom:-1px; left:-5px; width:7px; height:7px; border-right:2px solid #758aa5; border-bottom:2px solid #758aa5; transform:rotate(45deg); }
+    .tile-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; } .metric { padding:10px; border:1px solid var(--line); background:#fbfdff; } .metric b { display:block; color:var(--blue); font-size:22px; line-height:1; font-variant-numeric:tabular-nums; } .metric span { display:block; margin-top:5px; color:var(--muted); font-size:10.5px; }
+    .range-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:8px; } .range-head .verified { color:#047857; font-size:10px; font-weight:850; white-space:nowrap; } .range-list { display:grid; gap:7px; } .range-row { display:grid; grid-template-columns:64px minmax(48px,1fr) 111px; align-items:center; gap:8px; font-size:11px; } .range-row b { font-size:11px; } .range-row span { height:7px; overflow:hidden; border-radius:99px; background:#e6edf4; } .range-row i { display:block; width:0; height:100%; border-radius:inherit; transition:width 150ms linear; } .range-row em { color:#33455e; font-size:10px; font-style:normal; font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; } .range-current { min-height:15px; margin:8px 0 0; color:var(--muted); font:10px ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .latency-list { display:grid; gap:8px; } .latency-row { display:grid; grid-template-columns:64px minmax(48px,1fr) 91px; align-items:center; gap:8px; font-size:11px; } .latency-row span { height:8px; overflow:hidden; border-radius:99px; background:#e6edf4; } .latency-row i { display:block; height:100%; border-radius:inherit; transition:width 280ms ease; } .latency-row em { display:grid; place-items:center; min-height:27px; border:1px solid var(--line); color:#263952; background:#fff; font-size:11px; font-style:normal; font-weight:800; font-variant-numeric:tabular-nums; } .latency-row em.pending { color:#7f8ea3; background:#f4f7fa; font-size:10px; } .note { margin:auto 0 0; color:var(--muted); font-size:10.5px; line-height:1.4; }
+    @media (max-width:980px) { .workspace { grid-template-columns:1fr; } .map-shell,.svg-wrap { min-height:560px; height:560px; } } @media (max-width:540px) { header { padding:0 13px; } .top-status { display:none; } .workspace { padding:8px; gap:8px; } .toolbar { left:8px; right:8px; top:8px; } .tool-group button,#play { padding:6px 7px; } .legend { top:64px; right:8px; } }
+    /* Shared light theme: aligned with s3_bbox_benchmark_animation.html. */
+    :root {
+      --background: oklch(0.986 0.003 286.4);
+      --foreground: oklch(0.208 0.040 265.8);
+      --card: oklch(0.973 0.007 124.4);
+      --secondary: oklch(0.978 0.003 128.5);
+      --muted-surface: oklch(0.977 0.004 134.8);
+      --primary: oklch(0.457 0.215 277.0);
+      --accent: oklch(0.585 0.204 277.1);
+      --green: oklch(0.627 0.170 149.2);
+      --border: oklch(0.968 0.004 286.3);
+      --radius: .5rem;
+      --ink: var(--foreground);
+      --muted: oklch(0.181 0.033 256.7 / .72);
+      --line: var(--border);
+      --paper: var(--background);
+      --blue: var(--accent);
+      --teal: var(--green);
+      --pink: var(--primary);
+      --cyan: var(--green);
+    }
+    body { min-width:320px; color:var(--foreground); background:radial-gradient(circle at 24% -15%, oklch(.93 .035 277 / .72) 0, var(--background) 38%); font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    header { min-height:62px; height:auto; padding:0 22px; gap:14px; color:var(--foreground); border-bottom:1px solid var(--border); background:color-mix(in oklab,var(--background) 94%,transparent); box-shadow:none; backdrop-filter:blur(14px); }
+    .mark { width:28px; height:28px; color:var(--background); background:var(--primary); border-radius:var(--radius); font-size:18px; }
+    .brand { letter-spacing:-.02em; }
+    .brand small { color:var(--muted); font-size:11px; letter-spacing:.035em; }
+    .top-status { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; }
+    .top-status i { width:8px; height:8px; margin:0; background:var(--green); box-shadow:0 0 13px color-mix(in oklab,var(--green) 50%,transparent); }
+    .workspace { grid-template-columns:minmax(0,1fr) 340px; gap:16px; max-width:1580px; width:100%; padding:16px; }
+    .shell { border-color:var(--border); background:var(--card); box-shadow:0 18px 45px oklch(.21 .04 266 / .08); }
+    .map-shell { min-height:660px; }
+    .panel { padding:18px; gap:17px; }
+    .toolbar { top:16px; left:16px; right:16px; gap:8px; flex-wrap:wrap; }
+    .tool-group { padding:4px; gap:3px; border-color:var(--border); border-radius:var(--radius); background:color-mix(in oklab,var(--card) 92%,transparent); box-shadow:0 3px 12px oklch(.21 .04 266 / .10); backdrop-filter:blur(10px); }
+    .tool-group button, #play { padding:7px 9px; border-radius:5px; color:var(--foreground); background:transparent; font-size:12px; font-weight:700; }
+    .tool-group button:hover { background:color-mix(in oklab,var(--accent) 12%,var(--secondary)); }
+    .tool-group button[aria-pressed="true"] { color:var(--background); background:var(--primary); }
+    #play { margin-left:auto; color:var(--background); background:var(--primary); box-shadow:0 3px 12px oklch(.21 .04 266 / .16); }
+    .svg-wrap { height:660px; background:linear-gradient(150deg,oklch(.92 .025 277),var(--background) 42%,oklch(.94 .02 149)); }
+    .map-title, .legend { border-color:var(--border); border-radius:var(--radius); color:var(--foreground); background:color-mix(in oklab,var(--card) 92%,transparent); box-shadow:0 3px 12px oklch(.21 .04 266 / .10); backdrop-filter:blur(10px); }
+    .map-title { left:17px; bottom:20px; padding:10px 12px; }
+    .map-title span, .subhead, .flow-card p, .note { color:var(--muted); }
+    .legend { right:17px; top:77px; padding:8px 10px; }
+    .kicker, .section-title { color:var(--muted); font-size:11px; }
+    h1 { font-size:24px; }
+    .scenario-strip { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; padding:7px; border-color:color-mix(in oklab,var(--primary) 20%,var(--border)); border-radius:var(--radius); background:color-mix(in oklab,var(--primary) 6%,var(--secondary)); }
+    .scenario-strip button { min-height:52px; padding:9px 7px; border-color:color-mix(in oklab,var(--primary) 20%,var(--border)); border-radius:calc(var(--radius) - 2px); color:var(--foreground); background:var(--background); box-shadow:0 1px 2px oklch(.21 .04 266 / .06); font-size:11px; font-weight:650; }
+    .scenario-strip button:hover { background:color-mix(in oklab,var(--accent) 12%,var(--background)); border-color:color-mix(in oklab,var(--primary) 48%,var(--border)); }
+    .scenario-strip button[aria-pressed="true"] { border-color:var(--primary); color:var(--background); background:var(--primary); box-shadow:0 4px 11px color-mix(in oklab,var(--primary) 35%,transparent); }
+    .status { padding:11px 0; border-color:var(--line); color:var(--foreground); font-size:13px; }
+    .status strong { color:var(--green); }
+    .flow-card, .metric { border-color:var(--border); background:var(--secondary); }
+    .flow-card { padding:11px; }
+    .flow-card.bbox { border-color:color-mix(in oklab,var(--primary) 45%,var(--border)); background:color-mix(in oklab,var(--primary) 6%,var(--secondary)); }
+    .connector { height:17px; border-color:color-mix(in oklab,var(--primary) 42%,var(--border)); }
+    .connector::after { border-color:var(--primary); }
+    .pill { border-radius:99px; color:var(--primary); background:color-mix(in oklab,var(--primary) 11%,var(--background)); }
+    .metric { padding:11px; }
+    .metric b { color:var(--primary); }
+    .metric span { color:var(--muted); }
+    .range-head .verified { color:var(--green); }
+    .range-row span, .latency-row span { background:color-mix(in oklab,var(--foreground) 82%,var(--background)); }
+    .range-row em { color:var(--foreground); font-weight:750; }
+    .latency-row em { min-height:30px; border-color:var(--border); border-radius:calc(var(--radius) - 2px); color:var(--foreground); background:var(--background); box-shadow:0 1px 3px oklch(.21 .04 266 / .08); font-size:13px; }
+    .latency-row em.pending { color:var(--muted); background:var(--muted-surface); }
+    .maplibregl-ctrl-attrib { background:color-mix(in oklab,var(--background) 88%,transparent) !important; color:var(--muted) !important; font-size:10px !important; }
+    .maplibregl-ctrl-attrib a { color:var(--primary) !important; }
+    .maplibregl-ctrl-group { border:1px solid var(--border) !important; box-shadow:0 3px 12px oklch(.21 .04 266 / .12) !important; }
+    @media (max-width:980px) { .map-shell,.svg-wrap { min-height:560px; height:560px; } }
+    /* Keep the map fixed while the right-hand explanation follows the page flow. */
+    .workspace { align-items:start; }
+    .map-shell { height:660px; }
+    .panel { height:auto; padding:18px; gap:17px; overflow:visible; }
+    .map-case-picker { position:absolute; z-index:2; top:72px; left:16px; width:min(340px,calc(100% - 32px)); padding:9px; border:1px solid var(--border); border-radius:var(--radius); background:color-mix(in oklab,var(--card) 92%,transparent); box-shadow:0 3px 12px oklch(.21 .04 266 / .10); backdrop-filter:blur(10px); }
+    .map-case-picker .section-title { margin-bottom:7px; }
+    .map-case-picker .scenario-strip { grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:40px; gap:4px; padding:5px; }
+    .map-case-picker .scenario-strip button { min-width:0; min-height:0; height:100%; padding:4px; overflow:hidden; overflow-wrap:anywhere; text-align:center; font-size:10px; line-height:1.1; }
+    .range-row i { transition:width .36s cubic-bezier(.2,.8,.2,1); will-change:width; }
+    .latency-row i { transition:width .46s cubic-bezier(.2,.8,.2,1); will-change:width; }
+    @media (max-width:540px) { header { padding:0 13px; } .workspace { padding:8px; gap:8px; } .toolbar { left:8px; right:8px; top:8px; } .legend { top:64px; right:8px; } .map-case-picker { top:63px; left:8px; width:min(310px,calc(100% - 16px)); } .map-case-picker .scenario-strip { grid-template-columns:repeat(2,minmax(0,1fr)); } .panel { height:auto; } }
+
+    /* Right rail readability pass: keep the edge-alignment evidence easy to scan. */
+    html, body { overflow-x: clip; }
+    .workspace, .panel, .map-shell, .panel section, .flow-card, .metric { min-width: 0; }
+    .panel { padding: 22px; gap: 20px; }
+    .panel > div:first-child { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+    h1 { font-size: clamp(1.65rem, 1.2vw + 1.1rem, 2rem); line-height: 1.06; overflow-wrap: anywhere; }
+    .subhead { max-width: 34ch; font-size: 13.5px; line-height: 1.55; }
+    .section-title { font-size: 11.5px; letter-spacing: .075em; line-height: 1.35; }
+    .status { padding: 13px 0; font-size: 13px; }
+    .flow-card { padding: 14px; border-radius: var(--radius); }
+    .flow-line strong { font-size: 15px; }
+    .flow-card p { font-size: 12px; line-height: 1.5; }
+    .tile-grid { gap: 10px; }
+    .metric { padding: 13px; border-radius: calc(var(--radius) - 2px); }
+    .metric b { font-size: clamp(1.45rem, 1.3vw + .8rem, 1.85rem); }
+    .metric span { font-size: 11.5px; line-height: 1.35; }
+    .range-list, .latency-list { gap: 10px; }
+    .range-row { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 9px; font-size: 12px; }
+    .range-row b { font-size: 12px; }
+    .range-row span { height: 9px; }
+    .range-row em { min-width: 118px; font-size: 11.5px; }
+    .range-current { font-size: 10.5px; line-height: 1.45; overflow-wrap: anywhere; }
+    .latency-row { grid-template-columns: 76px minmax(0, 1fr) 102px; gap: 9px; font-size: 12px; }
+    .latency-row em { min-width: 102px; min-height: 34px; font-size: 13px; }
+    .note { font-size: 11px; line-height: 1.5; }
+
+    @media (min-width: 60rem) {
+      .workspace { grid-template-columns: minmax(0, 1fr) 400px; }
+    }
+    @media (max-width: 60rem) {
+      .panel { padding: 20px; }
+    }
+    @media (max-width: 40rem) {
+      header { padding-inline: max(13px, env(safe-area-inset-left)); }
+      .workspace { padding: 10px; }
+      .panel { padding: 16px; gap: 18px; }
+      .panel > div:first-child { padding-bottom: 13px; }
+      .range-row { grid-template-columns: 68px minmax(0, 1fr) auto; gap: 7px; }
+      .range-row em { min-width: 104px; font-size: 10.5px; }
+      .latency-row { grid-template-columns: 68px minmax(0, 1fr) 92px; gap: 7px; }
+      .latency-row em { min-width: 92px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header><div class="mark">▦</div><div class="brand">COG Tile Edge Explorer<small>same-size BBOX alignment benchmark</small></div><div class="top-status"><i></i> 135 verified HTTP 206 responses</div></header>
+  <main class="workspace" id="app">
+    <section class="shell map-shell" aria-label="COG tile alignment animation">
+      <div class="toolbar"><div class="tool-group" aria-label="Block size"><button data-block="128" aria-pressed="true">128 px</button><button data-block="256" aria-pressed="false">256 px</button><button data-block="512" aria-pressed="false">512 px</button></div><button id="play" type="button">▶ Play alignment</button></div>
+      <section class="map-case-picker" aria-label="BBOX placement"><h2 class="section-title">BBOX placement</h2><div class="scenario-strip" id="cases"></div></section>
+      <div class="legend"><div><i class="bbox"></i>same-size BBOX</div><div><i class="tile"></i>COG tile fetched</div><div><i class="grid"></i>selected block grid</div></div>
+      <div class="svg-wrap"><div id="basemap" aria-label="Vallaris Maps basemap"></div><svg id="map" viewBox="0 0 900 690" role="img" aria-label="Fallback illustrative COG tile grid and BBOX placement"></svg></div>
+      <div class="map-title"><strong id="map-title">Interior BBOX</strong><span id="map-subtitle">Inside a 128 px tile; no grid boundary crossed</span></div>
+    </section>
+    <aside class="shell panel">
+      <div><p class="kicker">Controlled experiment · same 24 × 18 px BBOX</p><h1 id="case-title">Interior</h1><p class="subhead">Move the same BBOX onto a tile edge or corner to see its request fan-out.</p></div>
+      <div class="status"><span>Animation status</span><strong id="status">READY</strong></div>
+      <section class="flow" aria-label="BBOX to latency relationship">
+        <div class="flow-card bbox"><p class="section-title">1 · BBOX placement</p><div class="flow-line"><strong id="flow-title">Interior</strong><span class="pill">24 × 18 px</span></div><p id="flow-desc"></p></div>
+        <div class="connector"></div>
+        <div class="tile-grid"><div class="metric"><b id="tiles">0 / 1</b><span>2 · COG tiles fetched</span></div><div class="metric"><b id="block">128</b><span>selected block size (px)</span></div></div>
+        <div class="connector"></div>
+        <div class="flow-card"><div class="range-head"><p class="section-title">3 · Verified Range GET payload</p><span class="verified" id="gets">HTTP 206 · 0/1</span></div><div class="range-list" id="range-list"></div><p class="range-current" id="range-current"></p></div>
+      </section>
+      <section><h2 class="section-title">4 · End-to-end latency after tile fetch</h2><div class="latency-list" id="latency-list"></div></section>
+      <p class="note">P90/P95 come from the completed 5-round reopen benchmark. Payload is from one explicit HTTP 206 Range GET per selected COG tile and compression; it is not a GDAL network trace.</p>
+    </aside>
+  </main>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script>
+    const data = {"cases":[{"id":"interior","label":"Interior","desc":"Inside a 128 px tile; no grid boundary crossed"},{"id":"cross_128_edge","label":"Cross 128 Edge","desc":"Crosses a 128 px vertical boundary only"},{"id":"cross_256_edge","label":"Cross 256 Edge","desc":"Crosses a 256 px vertical boundary (also a 128 px boundary)"},{"id":"cross_512_edge","label":"Cross 512 Edge","desc":"Crosses a 512 px vertical boundary shared by all tested grids"},{"id":"cross_128_corner","label":"Cross 128 Corner","desc":"Crosses a 128 px grid corner only"},{"id":"cross_256_corner","label":"Cross 256 Corner","desc":"Crosses a 256 px grid corner (also a 128 px corner)"},{"id":"cross_512_corner","label":"Cross 512 Corner","desc":"Crosses a 512 px grid corner shared by all tested grids"}],"r":{"interior":{"128":{"LZW":[1,72771],"DEFLATE":[1,55101],"ZSTD":[1,54047]},"256":{"LZW":[1,287238],"DEFLATE":[1,216896],"ZSTD":[1,213027]},"512":{"LZW":[1,1132359],"DEFLATE":[1,854635],"ZSTD":[1,839680]}},"cross_128_edge":{"128":{"LZW":[2,143804],"DEFLATE":[2,108933],"ZSTD":[2,106966]},"256":{"LZW":[1,287238],"DEFLATE":[1,216896],"ZSTD":[1,213027]},"512":{"LZW":[1,1132359],"DEFLATE":[1,854635],"ZSTD":[1,839680]}},"cross_256_edge":{"128":{"LZW":[2,139785],"DEFLATE":[2,106188],"ZSTD":[2,104575]},"256":{"LZW":[2,565161],"DEFLATE":[2,427599],"ZSTD":[2,420443]},"512":{"LZW":[1,1132359],"DEFLATE":[1,854635],"ZSTD":[1,839680]}},"cross_512_edge":{"128":{"LZW":[2,136799],"DEFLATE":[2,103909],"ZSTD":[2,102567]},"256":{"LZW":[2,552383],"DEFLATE":[2,418008],"ZSTD":[2,1659734]},"512":{"LZW":[2,2233847],"DEFLATE":[2,1686890],"ZSTD":[2,1659734]}},"cross_128_corner":{"128":{"LZW":[4,286916],"DEFLATE":[4,217343],"ZSTD":[4,213549]},"256":{"LZW":[1,287238],"DEFLATE":[1,216896],"ZSTD":[1,213027]},"512":{"LZW":[1,1132359],"DEFLATE":[1,854635],"ZSTD":[1,839680]}},"cross_256_corner":{"128":{"LZW":[4,283558],"DEFLATE":[4,214354],"ZSTD":[4,210703]},"256":{"LZW":[4,1132408],"DEFLATE":[4,854526],"ZSTD":[4,839847]},"512":{"LZW":[1,1132359],"DEFLATE":[1,854635],"ZSTD":[1,839680]}},"cross_512_corner":{"128":{"LZW":[4,281701],"DEFLATE":[4,212896],"ZSTD":[4,209361]},"256":{"LZW":[4,1119359],"DEFLATE":[4,844868],"ZSTD":[4,831289]},"512":{"LZW":[4,4453002],"DEFLATE":[4,3358246],"ZSTD":[4,3308140]}}},"l":{"interior":{"128":{"DEFLATE":[99,125],"LZW":[116,146],"ZSTD":[85,114]},"256":{"DEFLATE":[121,156],"LZW":[93,142],"ZSTD":[108,140]},"512":{"DEFLATE":[111,137],"LZW":[106,154],"ZSTD":[160,190]}},"cross_128_edge":{"128":{"DEFLATE":[111,150],"LZW":[117,135],"ZSTD":[89,144]},"256":{"DEFLATE":[110,141],"LZW":[146,167],"ZSTD":[138,204]},"512":{"DEFLATE":[129,148],"LZW":[101,126],"ZSTD":[80,124]}},"cross_256_edge":{"128":{"DEFLATE":[104,121],"LZW":[91,119],"ZSTD":[113,129]},"256":{"DEFLATE":[95,124],"LZW":[142,210],"ZSTD":[142,204]},"512":{"DEFLATE":[95,139],"LZW":[133,171],"ZSTD":[122,154]}},"cross_512_edge":{"128":{"DEFLATE":[123,134],"LZW":[144,158],"ZSTD":[100,129]},"256":{"DEFLATE":[90,120],"LZW":[77,90],"ZSTD":[74,80]},"512":{"DEFLATE":[114,151],"LZW":[117,250],"ZSTD":[109,140]}},"cross_128_corner":{"128":{"DEFLATE":[2398,2761],"LZW":[2396,3836],"ZSTD":[2387,2650]},"256":{"DEFLATE":[198,410],"LZW":[164,202],"ZSTD":[215,666]},"512":{"DEFLATE":[420,522],"LZW":[229,521],"ZSTD":[226,401]}},"cross_256_corner":{"128":{"DEFLATE":[368,414],"LZW":[362,439],"ZSTD":[448,497]},"256":{"DEFLATE":[1065,1230],"LZW":[1141,1203],"ZSTD":[898,956]},"512":{"DEFLATE":[93,114],"LZW":[92,117],"ZSTD":[92,120]}},"cross_512_corner":{"128":{"DEFLATE":[518,587],"LZW":[385,563],"ZSTD":[408,565]},"256":{"DEFLATE":[905,990],"LZW":[1296,1433],"ZSTD":[1016,1116]},"512":{"DEFLATE":[3071,3342],"LZW":[3689,4198],"ZSTD":[2906,3128]}}}};
+    const bboxByCase={
+      interior:[100.401554560758626,14.899235349869450,100.403754237072576,14.900885107104910],
+      cross_128_edge:[100.407420364262492,14.899235349869450,100.409620040576442,14.900885107104910],
+      cross_256_edge:[100.419151971270210,14.899235349869450,100.421351647584160,14.900885107104910],
+      cross_512_edge:[100.442615185285646,14.899235349869450,100.444814861599596,14.900885107104910],
+      cross_128_corner:[100.407420364262492,14.893369546365591,100.409620040576442,14.895019303601051],
+      cross_256_corner:[100.419151971270210,14.881637939357873,100.421351647584160,14.883287696593333],
+      cross_512_corner:[100.442615185285646,14.858174725342437,100.444814861599596,14.859824482577897]
+    };
+    data.cases.forEach(item=>item.bbox=bboxByCase[item.id]);
+    const state={block:128,caseIndex:0,progress:0,phase:'ready',playing:false,latencyVisible:true};
+    const colors={DEFLATE:'#2563eb',LZW:'#f97316',ZSTD:'#16a34a'}; const comps=['DEFLATE','LZW','ZSTD']; const svg=document.querySelector('#map'); let frame;
+    const active=()=>data.cases[state.caseIndex]; const range=()=>data.r[active().id][state.block]; const latency=()=>data.l[active().id][state.block]; const fmtBytes=n=>n>=1048576?`${(n/1048576).toFixed(2)} MB`:`${Math.round(n/1024)} KB`; const fmtMs=n=>n>=1000?`${(n/1000).toFixed(2)} s`:`${n} ms`;
+    const rasterGrid={west:99.92752431510301,north:15.37519031229977,pixel:0.00009165317974779888,width:11206,height:10897};
+    const styleUrl='https://beta.vallarismaps.com/core/api/styles/1.0-beta/styles/6a391de8a0e0de86337975ce?api_key=BSa2HxayWVflm1E1NMJ1YuyZlmF7Lc4eNjPM4X0MhreRifEnadJ4vvNiRhHC71hD';
+    let basemap=null,mapReady=false,lastMapView='';
+    const collection=features=>({type:'FeatureCollection',features});
+    const polygon=(west,south,east,north,properties={})=>({type:'Feature',properties,geometry:{type:'Polygon',coordinates:[[[west,south],[east,south],[east,north],[west,north],[west,south]]]} });
+    function tileAt(col,row,block){ const cols=Math.ceil(rasterGrid.width/block),rows=Math.ceil(rasterGrid.height/block); if(col<0||row<0||col>=cols||row>=rows)return null;const west=rasterGrid.west+col*block*rasterGrid.pixel,east=rasterGrid.west+Math.min((col+1)*block,rasterGrid.width)*rasterGrid.pixel,north=rasterGrid.north-row*block*rasterGrid.pixel,south=rasterGrid.north-Math.min((row+1)*block,rasterGrid.height)*rasterGrid.pixel;return {col,row,west,east,south,north}; }
+    function tilesForBbox(bbox,block){const [minLon,minLat,maxLon,maxLat]=bbox;const c0=Math.max(0,Math.floor((minLon-rasterGrid.west)/rasterGrid.pixel)),c1=Math.min(rasterGrid.width,Math.ceil((maxLon-rasterGrid.west)/rasterGrid.pixel)),r0=Math.max(0,Math.floor((rasterGrid.north-maxLat)/rasterGrid.pixel)),r1=Math.min(rasterGrid.height,Math.ceil((rasterGrid.north-minLat)/rasterGrid.pixel));const tiles=[];for(let row=Math.floor(r0/block);row<=Math.floor((r1-1)/block);row++)for(let col=Math.floor(c0/block);col<=Math.floor((c1-1)/block);col++)tiles.push(tileAt(col,row,block));return tiles.filter(Boolean);}
+    function nearbyTiles(tiles,block){if(!tiles.length)return[];const cols=tiles.map(tile=>tile.col),rows=tiles.map(tile=>tile.row),out=[];for(let row=Math.min(...rows)-1;row<=Math.max(...rows)+1;row++)for(let col=Math.min(...cols)-1;col<=Math.max(...cols)+1;col++){const tile=tileAt(col,row,block);if(tile)out.push(tile);}return out;}
+    function installMapLayers(){if(!basemap||basemap.getSource('edge-grid'))return;basemap.addSource('edge-grid',{type:'geojson',data:collection([])});basemap.addSource('edge-fetched',{type:'geojson',data:collection([])});basemap.addSource('edge-bbox',{type:'geojson',data:collection([])});basemap.addLayer({id:'edge-grid-fill',type:'fill',source:'edge-grid',paint:{'fill-color':'#ffffff','fill-opacity':.06}});basemap.addLayer({id:'edge-grid-line',type:'line',source:'edge-grid',paint:{'line-color':'#eff8ff','line-width':1.4,'line-opacity':.94}});basemap.addLayer({id:'edge-fetched-fill',type:'fill',source:'edge-fetched',paint:{'fill-color':'#5eead4','fill-opacity':.43}});basemap.addLayer({id:'edge-fetched-line',type:'line',source:'edge-fetched',paint:{'line-color':'#0f9fa4','line-width':3}});basemap.addLayer({id:'edge-bbox-fill',type:'fill',source:'edge-bbox',paint:{'fill-color':'#db2777','fill-opacity':.18}});basemap.addLayer({id:'edge-bbox-line',type:'line',source:'edge-bbox',paint:{'line-color':'#db2777','line-width':3}});}
+    function renderBasemap(){if(!mapReady||!basemap)return;const bbox=active().bbox,tiles=tilesForBbox(bbox,state.block),revealed=Math.ceil(tiles.length*state.progress);basemap.getSource('edge-grid').setData(collection(nearbyTiles(tiles,state.block).map(tile=>polygon(tile.west,tile.south,tile.east,tile.north))));basemap.getSource('edge-fetched').setData(collection(tiles.slice(0,revealed).map(tile=>polygon(tile.west,tile.south,tile.east,tile.north))));basemap.getSource('edge-bbox').setData(collection([polygon(bbox[0],bbox[1],bbox[2],bbox[3])]));const key=`${active().id}:${state.block}`;if(key!==lastMapView){const west=Math.min(...tiles.map(tile=>tile.west)),east=Math.max(...tiles.map(tile=>tile.east)),south=Math.min(...tiles.map(tile=>tile.south)),north=Math.max(...tiles.map(tile=>tile.north)),padX=Math.max((east-west)*.24,.0012),padY=Math.max((north-south)*.24,.001);basemap.fitBounds([[west-padX,south-padY],[east+padX,north+padY]],{padding:72,duration:650});lastMapView=key;} }
+    if(window.maplibregl){basemap=new maplibregl.Map({container:'basemap',style:styleUrl,center:[100.42,14.89],zoom:14,attributionControl:true});basemap.addControl(new maplibregl.NavigationControl(),'bottom-right');basemap.on('load',()=>{installMapLayers();mapReady=true;update();});basemap.on('error',event=>console.warn('MapLibre basemap error',event.error));}
+    function tileShape(count){ return count===1?[[1,1]]:count===2?[[1,1],[2,1]]:[[1,1],[2,1],[1,2],[2,2]]; }
+    function drawMap(){ if(mapReady){svg.style.display='none';renderBasemap();return;}svg.style.display='block';const tileCount=range().DEFLATE[0], revealed=Math.ceil(tileCount*state.progress), selected=tileShape(tileCount), isCorner=tileCount===4; svg.replaceChildren(); const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('x','0');bg.setAttribute('y','0');bg.setAttribute('width','900');bg.setAttribute('height','690');bg.setAttribute('fill','#eef5f5');svg.append(bg);
+      const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x','48');label.setAttribute('y','135');label.setAttribute('fill','#59708a');label.setAttribute('font-size','13');label.setAttribute('font-weight','700');label.textContent=`Selected COG block grid · ${state.block} px`;svg.append(label);
+      for(let r=0;r<4;r++)for(let c=0;c<4;c++){const x=210+c*122,y=185+r*105,cell=document.createElementNS('http://www.w3.org/2000/svg','rect');cell.setAttribute('x',x);cell.setAttribute('y',y);cell.setAttribute('width','122');cell.setAttribute('height','105');cell.setAttribute('fill','#f9fcff');cell.setAttribute('stroke','#9db0c5');cell.setAttribute('stroke-width','2');svg.append(cell); const tx=document.createElementNS('http://www.w3.org/2000/svg','text');tx.setAttribute('x',x+9);tx.setAttribute('y',y+18);tx.setAttribute('fill','#8a9caf');tx.setAttribute('font-size','10');tx.textContent=`tile r${r}, c${c}`;svg.append(tx);}
+      selected.forEach(([c,r],index)=>{if(index>=revealed)return;const x=210+c*122,y=185+r*105,cell=document.createElementNS('http://www.w3.org/2000/svg','rect');cell.setAttribute('x',x+5);cell.setAttribute('y',y+5);cell.setAttribute('width','112');cell.setAttribute('height','95');cell.setAttribute('fill','#b9f0eb');cell.setAttribute('stroke','#0f9fa4');cell.setAttribute('stroke-width','3');svg.append(cell);const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x',x+61);t.setAttribute('y',y+58);t.setAttribute('text-anchor','middle');t.setAttribute('fill','#0c6c76');t.setAttribute('font-size','12');t.setAttribute('font-weight','800');t.textContent=`GET ${index+1} · 206`;svg.append(t);});
+      const bx=isCorner?332:tileCount===2?318:256,by=isCorner?278:226,bw=isCorner?76:tileCount===2?100:62,bh=isCorner?70:56;const box=document.createElementNS('http://www.w3.org/2000/svg','rect');box.setAttribute('x',bx);box.setAttribute('y',by);box.setAttribute('width',bw);box.setAttribute('height',bh);box.setAttribute('fill','#db277733');box.setAttribute('stroke','#db2777');box.setAttribute('stroke-width','4');svg.append(box);const btxt=document.createElementNS('http://www.w3.org/2000/svg','text');btxt.setAttribute('x',bx+bw/2);btxt.setAttribute('y',by-12);btxt.setAttribute('text-anchor','middle');btxt.setAttribute('fill','#b21f61');btxt.setAttribute('font-size','13');btxt.setAttribute('font-weight','850');btxt.textContent='same-size BBOX';svg.append(btxt);
+      const call=document.createElementNS('http://www.w3.org/2000/svg','text');call.setAttribute('x','48');call.setAttribute('y','575');call.setAttribute('fill','#17345b');call.setAttribute('font-size','20');call.setAttribute('font-weight','850');call.textContent=`${tileCount} tile${tileCount>1?'s':''} intersected by this placement`;svg.append(call);const sub=document.createElementNS('http://www.w3.org/2000/svg','text');sub.setAttribute('x','48');sub.setAttribute('y','604');sub.setAttribute('fill','#60708a');sub.setAttribute('font-size','14');sub.textContent=active().desc;svg.append(sub); }
+    function update(){ const item=active(), records=range(), tileCount=records.DEFLATE[0], visible=Math.ceil(tileCount*state.progress);document.querySelector('#case-title').textContent=item.label;document.querySelector('#flow-title').textContent=item.label;document.querySelector('#flow-desc').textContent=item.desc;document.querySelector('#map-title').textContent=`${item.label} · ${state.block} px blocks`;document.querySelector('#map-subtitle').textContent=item.desc;document.querySelector('#tiles').textContent=`${visible} / ${tileCount}`;document.querySelector('#block').textContent=state.block;document.querySelector('#gets').textContent=`HTTP 206 · ${visible}/${tileCount}`;document.querySelector('#status').textContent=state.phase==='fetching'?'FETCHING':state.phase==='results'?'RESULTS':state.phase==='complete'?'COMPLETE':'READY';
+      document.querySelectorAll('[data-block]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.block===state.block)));document.querySelectorAll('[data-case]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.case===state.caseIndex)));const ranges=document.querySelector('#range-list');ranges.replaceChildren();comps.forEach(c=>{const [gets,total]=records[c],current=Math.round(total*(visible/gets)),row=document.createElement('div');row.className='range-row';row.innerHTML=`<b>${c}</b><span><i style="width:${total?current/total*100:0}%;background:${colors[c]}"></i></span><em>${fmtBytes(current)} · ${visible}/${gets} GETs</em>`;ranges.append(row);});document.querySelector('#range-current').textContent=visible?`Tile ${visible}/${tileCount} highlighted · payloads advance together`:'Awaiting tile fetch · explicit HTTP 206 Range GET per selected tile';
+      const list=document.querySelector('#latency-list');list.replaceChildren();const result=latency(),max=Math.max(...comps.map(c=>result[c][0]));comps.forEach(c=>{const [p90,p95]=result[c],row=document.createElement('div');row.className='latency-row';const width=state.latencyVisible?p90/max*100:0;row.innerHTML=`<b>${c}</b><span><i style="width:${width}%;background:${colors[c]}"></i></span><em class="${state.latencyVisible?'':'pending'}">${state.latencyVisible?`${fmtMs(p90)} P90`: 'awaiting'}</em>`;list.append(row);});drawMap(); }
+    function reset(){cancelAnimationFrame(frame);state.playing=false;state.progress=0;state.phase='ready';state.latencyVisible=true;document.querySelector('#play').textContent='▶ Play alignment';update();}
+    function play(){cancelAnimationFrame(frame);state.playing=true;state.progress=0;state.phase='fetching';state.latencyVisible=false;document.querySelector('#play').textContent='■ Stop';const start=performance.now(),tiles=range().DEFLATE[0],duration=700+tiles*620;const tick=now=>{if(!state.playing)return;state.progress=Math.min(1,(now-start)/duration);update();if(state.progress<1)frame=requestAnimationFrame(tick);else{state.phase='results';state.latencyVisible=true;state.playing=false;document.querySelector('#play').textContent='↻ Replay';update();}};frame=requestAnimationFrame(tick);update();}
+    document.querySelector('#play').addEventListener('click',()=>state.playing?reset():play());document.querySelectorAll('[data-block]').forEach(b=>b.addEventListener('click',()=>{state.block=+b.dataset.block;reset();}));data.cases.forEach((item,index)=>{const b=document.createElement('button');b.type='button';b.dataset.case=index;b.textContent=item.label;b.title=item.desc;b.addEventListener('click',()=>{state.caseIndex=index;reset();});document.querySelector('#cases').append(b);});update();
+
+    // The original version rebuilt all panels and MapLibre sources every animation frame.
+    // This stepped renderer changes only when a tile becomes visible, so each fetch is
+    // readable while the progress bars retain their CSS transition between steps.
+    var edgeReady = false;
+    var edgeTimer = 0;
+    var edgeRangeRows = {};
+    var edgeLatencyRows = {};
+    function edgeTileCount(){ return range().DEFLATE[0]; }
+    function edgeVisible(){ return Math.max(0,Math.min(edgeTileCount(),state.visibleTiles ?? Math.ceil(edgeTileCount()*state.progress))); }
+    function ensureEdgeRows(){
+      const ranges=document.querySelector('#range-list');
+      if(!Object.keys(edgeRangeRows).length){
+        comps.forEach(c=>{const row=document.createElement('div');row.className='range-row';row.innerHTML=`<b>${c}</b><span><i style="background:${colors[c]}"></i></span><em></em>`;ranges.append(row);edgeRangeRows[c]={bar:row.querySelector('i'),value:row.querySelector('em')};});
+      }
+      const list=document.querySelector('#latency-list');
+      if(!Object.keys(edgeLatencyRows).length){
+        comps.forEach(c=>{const row=document.createElement('div');row.className='latency-row';row.innerHTML=`<b>${c}</b><span><i style="background:${colors[c]}"></i></span><em></em>`;list.append(row);edgeLatencyRows[c]={bar:row.querySelector('i'),value:row.querySelector('em')};});
+      }
+    }
+    function renderEdge(){
+      const item=active(),records=range(),tileCount=edgeTileCount(),visible=edgeVisible();
+      state.progress=tileCount?visible/tileCount:0;
+      document.querySelector('#case-title').textContent=item.label;
+      document.querySelector('#flow-title').textContent=item.label;
+      document.querySelector('#flow-desc').textContent=item.desc;
+      document.querySelector('#map-title').textContent=`${item.label} · ${state.block} px blocks`;
+      document.querySelector('#map-subtitle').textContent=item.desc;
+      document.querySelector('#tiles').textContent=`${visible} / ${tileCount}`;
+      document.querySelector('#block').textContent=state.block;
+      document.querySelector('#gets').textContent=`HTTP 206 · ${visible}/${tileCount}`;
+      document.querySelector('#status').textContent=state.phase==='fetching'?'FETCHING':state.phase==='results'?'RESULTS':state.phase==='complete'?'COMPLETE':'READY';
+      document.querySelectorAll('[data-block]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.block===state.block)));
+      document.querySelectorAll('[data-case]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.case===state.caseIndex)));
+      ensureEdgeRows();
+      comps.forEach(c=>{const [gets,total]=records[c],bytes=Math.round(total*(visible/gets)),row=edgeRangeRows[c];row.bar.style.width=`${total?bytes/total*100:0}%`;row.value.textContent=`${fmtBytes(bytes)} · ${visible}/${gets} GETs`;});
+      document.querySelector('#range-current').textContent=visible?`Tile ${visible}/${tileCount} highlighted · payloads advance together`:'Awaiting tile fetch · explicit HTTP 206 Range GET per selected tile';
+      const result=latency(),max=Math.max(...comps.map(c=>result[c][0]));
+      comps.forEach(c=>{const [p90]=result[c],row=edgeLatencyRows[c],show=state.latencyVisible;row.bar.style.width=`${show?p90/max*100:0}%`;row.value.className=show?'':'pending';row.value.textContent=show?`${fmtMs(p90)} P90`:'awaiting';});
+      drawMap();
+    }
+    function update(){ if(edgeReady) renderEdge(); }
+    function reset(){
+      clearTimeout(edgeTimer);cancelAnimationFrame(frame);state.playing=false;state.progress=0;state.visibleTiles=0;state.phase='ready';state.latencyVisible=true;document.querySelector('#play').textContent='▶ Play alignment';renderEdge();
+    }
+    function play(){
+      clearTimeout(edgeTimer);cancelAnimationFrame(frame);state.playing=true;state.progress=0;state.visibleTiles=0;state.phase='fetching';state.latencyVisible=false;document.querySelector('#play').textContent='■ Stop';renderEdge();
+      const reveal=()=>{
+        if(!state.playing)return;
+        state.visibleTiles+=1;renderEdge();
+        if(state.visibleTiles<edgeTileCount()) edgeTimer=setTimeout(reveal,520);
+        else edgeTimer=setTimeout(()=>{if(!state.playing)return;state.phase='results';state.latencyVisible=true;renderEdge();edgeTimer=setTimeout(()=>{if(!state.playing)return;state.phase='complete';state.playing=false;document.querySelector('#play').textContent='↻ Replay';renderEdge();},520);},360);
+      };
+      edgeTimer=setTimeout(reveal,300);
+    }
+    edgeReady=true;
+    renderEdge();
+  </script>
+</body>
+</html>
